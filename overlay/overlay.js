@@ -10,6 +10,22 @@ if (params.has('transparent')) document.body.classList.add('transparent');
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2, '0');
 
+// Shrink a one-line text until it fits its box (long names like Nunu & Willump or Fiddlesticks).
+// Starts from the size in the CSS and never goes below 55% of it.
+function fit(el) {
+  el.style.fontSize = '';
+  if (!el.textContent || !el.clientWidth) return;
+  const max = parseFloat(getComputedStyle(el).fontSize);
+  // Exact text width (scrollWidth rounds, which leaves a "..." on names that overflow by a fraction of a pixel).
+  const range = document.createRange(); range.selectNodeContents(el);
+  const tooWide = () => range.getBoundingClientRect().width > el.clientWidth - 2;
+  let size = max;
+  while (tooWide() && size > max * 0.55) el.style.fontSize = `${(size -= 1)}px`;
+}
+const setFit = (el, text) => { if (el.textContent !== text) { el.textContent = text; fit(el); } };
+// Web fonts change text widths once they load: measure everything again then.
+document.fonts?.ready.then(() => document.querySelectorAll('.label .name, .label .role, .sp-name').forEach(fit));
+
 // ───────────── Build slot DOM once ─────────────
 // Pick order labels: blue B1..B5, red R1..R5 (draft order within each side).
 const slots = { blue: { bans: [], picks: [] }, red: { bans: [], picks: [] } };
@@ -61,7 +77,7 @@ function renderSpotlight(draft, step) {
     spot.key = key;
     const card = spot.target = spot.cards[spot.cur ^ 1];
     card.dataset.side = f.side; card.dataset.type = f.type; card.dataset.state = '';
-    card.querySelector('.sp-name').textContent = c.name;
+    setFit(card.querySelector('.sp-name'), c.name);
     card.querySelector('.sp-title').textContent = c.title || '';
     const im = card.querySelector('img');
     im.style.visibility = '';
@@ -95,7 +111,7 @@ function renderSlot(el, slot, type, active) {
   const src = c ? (type === 'picks' ? img.loading(c.id) : img.icon(c.id)) : '';
   if (im.getAttribute('src') !== src) src ? im.setAttribute('src', src) : im.removeAttribute('src');
   const name = el.querySelector('.label .name');
-  if (name) name.textContent = c ? c.name : '';
+  if (name) setFit(name, c ? c.name : '');
 }
 
 function renderFearless(f) {
@@ -143,8 +159,9 @@ function renderMeta(m) {
     $(`${side}-score`).textContent = t.score;
     setImg($(`${side}-logo`), t.logo);
     slots[side].picks.forEach((el, i) => {
-      el.querySelector('.label .role').textContent = t.players[i] || `Pick ${i + 1}`;
       el.classList.toggle('has-player', !!t.players[i]);
+      const role = el.querySelector('.label .role');
+      role.textContent = t.players[i] || `Pick ${i + 1}`; fit(role);   // refit: has-player changes its size
     });
   }
   $('game-label').textContent = meta.gameLabel || '';
