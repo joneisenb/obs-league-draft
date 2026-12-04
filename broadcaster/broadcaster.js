@@ -113,6 +113,20 @@
     ORDER.forEach(([side, type, i], n) => { const s = d[side][type][i]; if (s.champ && n < newest) s.locked = true; });
     return d;
   }
+  // Fearless series history: drafter.lol lists earlier games' picks as
+  // #blue-fearless-game-<game>-pick-<slot> / #red-fearless-game-<game>-pick-<slot> (both 0-based).
+  function readFearless() {
+    const out = { blue: [], red: [] };
+    document.querySelectorAll('[id*="-fearless-game-"]').forEach(el => {
+      const m = el.id.match(/^(blue|red)-fearless-game-(\d+)-pick-(\d+)$/);
+      if (!m) return;
+      const [, side, g, i] = m;
+      const game = out[side][+g] || (out[side][+g] = [null, null, null, null, null]);
+      if (+i < 5) game[+i] = readChamp(el);
+    });
+    for (const side of ['blue', 'red']) out[side] = Array.from(out[side], g => g || [null, null, null, null, null]);
+    return out;
+  }
   function readDraft() {
     const timerEl = find(SEL.timer).find(e => /\d/.test(e.textContent) && e.textContent.trim().length <= 6);
     const t = parseInt((timerEl?.textContent || '').replace(/\D/g, ''), 10);
@@ -120,6 +134,7 @@
       blue: { picks: readSlots(SEL.bluePicks), bans: readSlots(SEL.blueBans) },
       red:  { picks: readSlots(SEL.redPicks),  bans: readSlots(SEL.redBans) },
       timer: Number.isFinite(t) ? t : null,
+      fearless: readFearless(),
     });
   }
 
@@ -230,7 +245,9 @@
     const fmt = s => s.map(x => (x.champ || '\u00b7') + (x.locked ? '\u2713' : x.champ ? '?' : '')).join('  ');
     const text = `matches (want 5 each, timer 1+): ${JSON.stringify(counts)}\n` +
       `BLUE bans : ${fmt(draft.blue.bans)}\nBLUE picks: ${fmt(draft.blue.picks)}\n` +
-      `RED  bans : ${fmt(draft.red.bans)}\nRED  picks: ${fmt(draft.red.picks)}\ntimer: ${draft.timer}   channel: ${CH}\n(\u2713 locked, ? hovering)`;
+      `RED  bans : ${fmt(draft.red.bans)}\nRED  picks: ${fmt(draft.red.picks)}\ntimer: ${draft.timer}   channel: ${CH}\n` +
+      draft.fearless.blue.map((g, n) => `fearless G${n + 1}: ${g.map(c => c || '\u00b7').join(' ')}  |  ${(draft.fearless.red[n] || []).map(c => c || '\u00b7').join(' ')}\n`).join('') +
+      `(\u2713 locked, ? hovering)`;
     if (dbg.textContent !== text) dbg.textContent = text;
   }
   function clearDebug() {

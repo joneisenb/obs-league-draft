@@ -8,6 +8,8 @@
 //   updatedAt: 1732000000000
 // }
 // Slot = { champ: "Ahri" | null, locked: true|false }
+// Optional fearless history (champions picked in earlier games of the series):
+//   fearless: { blue: [["Ahri", "22", ...x5], ...one list per earlier game], red: [...] }
 //   champ set + locked=false  → hovering
 //   champ set + locked=true   → locked in
 //   champ null + locked=true  → "no ban"
@@ -16,7 +18,7 @@ const emptySlot = () => ({ champ: null, locked: false });
 
 export function emptyDraft() {
   const side = () => ({ bans: Array.from({ length: 5 }, emptySlot), picks: Array.from({ length: 5 }, emptySlot) });
-  return { blue: side(), red: side(), timer: null, updatedAt: 0 };
+  return { blue: side(), red: side(), timer: null, updatedAt: 0, fearless: { blue: [], red: [] } };
 }
 
 // Firebase drops empty arrays / nulls, so always re-inflate to the full shape.
@@ -29,6 +31,11 @@ export function normalizeDraft(d) {
       const s = src[i] || {};
       out[side][type][i] = { champ: s.champ || null, locked: !!s.locked };
     }
+  }
+  // Firebase turns sparse arrays into objects, so read games/slots by index.
+  const list = v => (v && typeof v === 'object') ? Object.keys(v).sort((a, b) => a - b).map(k => v[k]) : [];
+  for (const side of ['blue', 'red']) {
+    out.fearless[side] = list(d.fearless?.[side]).map(game => Array.from({ length: 5 }, (_, i) => (game && game[i]) || null));
   }
   out.timer = Number.isFinite(d.timer) ? d.timer : null;
   out.updatedAt = d.updatedAt || 0;
@@ -61,7 +68,7 @@ export function currentStep(draft) {
   return { phase: 'done', side: null, type: null, i: null, n: ORDER.length };
 }
 
-// Compare two drafts → list of events for animations/sound.
+// Compare two drafts → list of events for animations.
 export function diff(prev, next) {
   const events = [];
   for (const side of ['blue', 'red']) for (const type of ['bans', 'picks']) {

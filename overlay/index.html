@@ -3,46 +3,79 @@
 <head>
   <meta charset="utf-8">
   <title>Draft Overlay</title>
-  <!-- OBS Browser Source: 1920 x 1080. URL options: ?ch=main  ?demo  ?debug -->
+  <!-- OBS Browser Source: 1920 x 1080.  URL options: ?ch=main  ?demo  ?debug  ?transparent -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="overlay.css">
 </head>
 <body>
   <div id="stage" class="hidden">
-    <header id="scorebar">
+    <!-- Background layers -->
+    <div class="bg">
+      <div class="bg-grid"></div>
+      <div class="bg-glow"></div>
+      <div class="bg-sweep"></div>
+      <div class="bg-scanlines"></div>
+      <div class="bg-vignette"></div>
+    </div>
+
+    <!-- Header -->
+    <header id="hud">
       <div class="team blue">
-        <img class="logo" id="blue-logo" alt="">
-        <div class="name" id="blue-name">BLUE</div>
-        <div class="score" id="blue-score">0</div>
+        <div class="team-meta"><span class="side-tag">BLUE SIDE</span><span class="dash"></span></div>
+        <div class="team-row">
+          <img class="logo" id="blue-logo" alt="">
+          <div class="name" id="blue-name">BLUE</div>
+        </div>
       </div>
-      <div class="center">
-        <div class="phase" id="phase">Ban Phase 1</div>
-        <div class="timer" id="timer"></div>
+      <div class="score blue"><span class="score-label">W</span><span id="blue-score">0</span></div>
+
+      <div class="core">
+        <div class="phase" id="phase">BAN PHASE 1</div>
+        <div class="timer" id="timer">--</div>
+        <div class="timerbar"><i id="timerfill"></i></div>
         <div class="game" id="game-label"></div>
       </div>
+
+      <div class="score red"><span id="red-score">0</span><span class="score-label">W</span></div>
       <div class="team red">
-        <div class="score" id="red-score">0</div>
-        <div class="name" id="red-name">RED</div>
-        <img class="logo" id="red-logo" alt="">
+        <div class="team-meta"><span class="dash"></span><span class="side-tag">RED SIDE</span></div>
+        <div class="team-row">
+          <div class="name" id="red-name">RED</div>
+          <img class="logo" id="red-logo" alt="">
+        </div>
       </div>
     </header>
 
-    <div id="timerbar"><div class="fill blue" id="timerfill-blue"></div><div class="fill red" id="timerfill-red"></div></div>
+    <!-- Picks -->
+    <section class="picks blue" data-side="blue"></section>
+    <div class="vs"><span>V</span><span>S</span></div>
+    <section class="picks red" data-side="red"></section>
 
-    <section class="side blue" data-side="blue">
-      <div class="bans"></div>
-      <div class="picks"></div>
+    <!-- Bans -->
+    <section class="bans blue" data-side="blue"><div class="section-label">BANS</div><div class="row"></div></section>
+    <section class="bans red" data-side="red"><div class="row"></div><div class="section-label">BANS</div></section>
+
+    <!-- Fearless history -->
+    <section id="fearless" hidden>
+      <div class="fl-head">
+        <span class="fl-title">FEARLESS</span>
+        <span class="fl-sub">CHAMPIONS LOCKED OUT FROM PREVIOUS GAMES</span>
+      </div>
+      <div class="fl-cols"><span class="blue">BLUE SIDE</span><span></span><span class="red">RED SIDE</span></div>
+      <div class="fl-rows" id="fearless-rows"></div>
     </section>
-    <section class="side red" data-side="red">
-      <div class="bans"></div>
-      <div class="picks"></div>
-    </section>
+
+    <!-- Status line -->
+    <footer id="status">
+      <span class="dot"></span><span id="status-text">DRAFT FEED // LIVE</span>
+      <span class="spacer"></span>
+      <span id="status-step">STEP 00/20</span>
+    </footer>
   </div>
 
-  <div id="click-to-start" hidden>Click to enable audio (not needed in OBS)</div>
   <pre id="debug" hidden></pre>
-
   <script type="module" src="overlay.js"></script>
 </body>
 </html>

@@ -12,25 +12,25 @@ No server to run. The streamer only adds one URL to OBS.
 
 | Folder | What it is |
 |---|---|
-| `overlay/` | The 1920×1080 OBS overlay (HTML/CSS/JS + audio engine) |
-| `control/` | Control panel for team names, logos, score, visibility, volume, manual draft |
+| `overlay/` | The 1920×1080 OBS draft scene (HTML/CSS/JS) |
+| `control/` | Control panel for team names, logos, score, visibility, manual draft |
 | `broadcaster/` | Reads the draft on drafter.lol (loaded by a bookmark) |
 | `userscript/` | Optional Tampermonkey auto-loader for the broadcaster |
 | `shared/` | Draft model, Data Dragon lookup, Firebase client |
-| `config.js` | Your Firebase settings + audio settings |
+| `config.js` | Your Firebase settings |
 
 ---
 
 ## 1. Try the overlay right now (no setup)
 
-The overlay has a demo mode that plays a fake draft, so you can design and compose before anything else is set up.
+The overlay has a demo mode that plays a fake draft, so you can design before anything else is set up.
 
 ```bash
 cd lol-draft-overlay
 python3 -m http.server 8080
 ```
 
-Open `http://localhost:8080/overlay/?demo` (or `?demo=fast`). Click the bar at the bottom once to enable audio (OBS doesn't need this).
+Open `http://localhost:8080/overlay/?demo` (or `?demo=fast`). The demo also fills in three earlier games so you can see the Fearless panel.
 
 > It has to be served over http; opening `index.html` directly from disk won't load the modules.
 
@@ -125,8 +125,7 @@ Only one person should broadcast per draft. Two broadcasters would send the over
 
 **Streamer (one-time OBS setup):**
 - Add **Browser Source** → URL = your overlay URL, **1920 × 1080**.
-- ✅ **Control audio via OBS** (so the music shows up in their mixer and can be balanced against casters).
-- ❌ **Shutdown source when not visible**. Leave this off, or the music restarts on every scene switch.
+- The overlay has its own dark green background, so put it on the draft scene as a full-screen source. Add `?transparent` to the URL if you'd rather layer it over your own background.
 - Put it on the draft scene. Use the control panel's **Overlay visible** toggle to fade it in and out.
 
 **If something breaks mid-draft:** tick **Use manual draft** in the control panel, click **Copy live draft → manual**, and finish entering picks by hand. The overlay switches immediately.
@@ -159,36 +158,15 @@ Then in **Realtime Database → Data**, add `admins` → *your UID* → `true` *
 
 Also turn off **Authentication → Settings → User actions → Enable create (sign-up)**, so only people you add can have accounts.
 
-## 7. Your soundtrack
+## 7. Designing
 
-Drop files into `overlay/audio/` with these names (or change the paths in `config.js`):
+The overlay is a full 1920×1080 scene: dark green background with a moving grid and scan line, header with team names, score, phase and timer, ten pick cards, both ban rows, and the Fearless panel.
 
-| File | When it plays |
-|---|---|
-| `loop_ban1.mp3` | Ban phase 1 (loops) |
-| `loop_pick1.mp3` | Pick phase 1 (loops) |
-| `loop_ban2.mp3` | Ban phase 2 (loops) |
-| `loop_pick2.mp3` | Pick phase 2 (loops) |
-| `loop_done.mp3` | After the last pick (loops) |
-| `sfx_hover.mp3` | A team hovers a champion |
-| `sfx_ban.mp3` | A ban locks in |
-| `sfx_pick.mp3` | A pick locks in |
-| `sfx_complete.mp3` | The final pick locks in |
-
-How the music engine behaves (`overlay/audio.js`):
-- **All loops should share one tempo and bar length.** Set `bpm` and `beatsPerBar` in `config.js`. Phase changes wait for the next bar line, then crossfade quickly (`fadeSeconds`).
-- Loops stay on one shared timeline. If every loop is the same length (e.g. 8 bars), switching phases continues from the same bar position, so you can write them as layered stems of one piece that builds in intensity.
-- Export loops cut exactly on the bar with no silence at the start or end. WAV/OGG work too, though MP3 can add a tiny gap at the loop point; OGG loops seamlessly.
-- Missing SFX play test beeps so you can hear the timing before your sounds exist. Missing loops are silent.
-- Music and SFX volume plus mute are on the control panel. Hiding the overlay also mutes the music.
-
-## 8. Designing
-
-- Start with the tokens at the top of `overlay/overlay.css` (colors, font, slot sizes, spacing). Then restyle freely. Everything is plain HTML/CSS.
-- Slot states you can style: `[data-state="empty|hover|locked|nochamp"]`, `.active` (the slot whose turn it is), `.just-locked` (lock-in animation), and `#stage.complete` (draft finished).
-- Pick cards use Data Dragon **loading-screen art** (tall, 308×560). Bans use square icons. Change this in `renderSlot()` in `overlay.js` (`img.splash` gives the wide splash art).
-- Add `?debug` to the overlay URL to see the live JSON it's receiving.
-- Add `?ch=name` to the overlay and control panel URLs if you ever run two streams at once. The control panel's bookmark carries the channel along automatically.
+- Start with the tokens at the top of `overlay/overlay.css`: theme colors (`--accent` is the neon green), team colors, fonts (Chakra Petch + JetBrains Mono), and every position and size. Then restyle freely. Everything is plain HTML/CSS.
+- Slot states you can style: `[data-state="empty|hover|locked|nochamp"]`, `.active` (the slot whose turn it is), `.just-locked` (lock-in flash + glitch), and `#stage.complete` (draft finished).
+- Pick cards use Data Dragon **loading-screen art** (tall, 308×560). Bans and Fearless use square icons. Change this in `renderSlot()` in `overlay.js` (`img.splash` gives the wide splash art).
+- **Fearless panel:** shows each earlier game's picks, read from drafter.lol's Fearless history. It hides itself in game 1 or when the series isn't Fearless. It keeps showing the live history even when you switch to the manual draft.
+- URL options: `?demo` (fake draft), `?debug` (show the live JSON), `?transparent` (no background), `?ch=name` (separate channel; the control panel's bookmark carries it along automatically).
 
 ## Data format
 
@@ -204,4 +182,5 @@ What the broadcaster writes to `channels/<ch>/draft`:
 ```
 
 `champ` + `locked:false` = hovering · `locked:true` = locked in · `champ:null, locked:true` = no ban.
+`fearless` (optional) = `{ "blue": [[5 champs], …one per earlier game], "red": [...] }`.
 The overlay works out the phase and whose turn it is from the standard tournament order (`shared/draft.js`).
