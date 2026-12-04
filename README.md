@@ -158,11 +158,13 @@ Then in **Realtime Database → Data**, add `admins` → *your UID* → `true` *
 
 Also turn off **Authentication → Settings → User actions → Enable create (sign-up)**, so only people you add can have accounts.
 
+**Role phase:** after the last pick, drafter.lol has a role confirmation phase. The broadcaster keeps sending the finished draft through it (the panel says *live - draft finished*), and picks up role swaps as long as the page still shows all ten champions. If something on the page looks wrong, press **Copy page info** in the panel and send the copied text to whoever maintains the overlay.
+
 **Signed in with the wrong account?** If someone signs in to the bookmarklet with an account that isn't under `admins`, the panel says so and asks for a different account. **Switch account** at the bottom of the panel does the same at any time. On the control panel, use **Sign out** in the top right.
 
 ## 7. Designing
 
-The overlay is a full 1920×1080 scene in a clean, League-inspired style: near-black background, thin framed panels with green accents, header with team names, score, phase and timer, ten pick cards, both ban rows, and the Fearless rows.
+The overlay is a full 1920×1080 scene in a clean, League-inspired style: black background, slate panels and cards with thin frames with green accents, header with team names, score, phase and timer, ten pick cards, both ban rows, and the Fearless rows.
 
 - Start with the tokens at the top of `overlay/overlay.css`: theme colors (`--accent` is the green; set it to `#c8aa6e` for League gold), team colors, fonts (Cinzel for titles, Barlow Semi Condensed for everything else), and every position and size. Then restyle freely. Everything is plain HTML/CSS.
 - Slot states you can style: `[data-state="empty|hover|locked|nochamp"]`, `.active` (the slot whose turn it is), `.just-locked` (lock-in flash), and `#stage.complete` (draft finished).

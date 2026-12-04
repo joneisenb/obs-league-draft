@@ -166,7 +166,7 @@
       <button>Sign in &amp; broadcast</button>
     </form>
     <div style="display:flex;gap:6px">
-      <button data-b style="flex:1">\ud83d\udd34 Broadcast this draft</button><button data-d>Debug</button><button data-x title="Hide (click the bookmark to show again)">\u2715</button>
+      <button data-b style="flex:1">\ud83d\udd34 Broadcast this draft</button><button data-d>Debug</button><button data-info title="Copy what's on this page, to send for troubleshooting">Copy page info</button><button data-x title="Hide (click the bookmark to show again)">\u2715</button>
     </div>
     <a data-switch href="#" style="font:12px system-ui;color:#9ab;text-align:center">Switch account</a>`;
   ui.querySelectorAll('input,button').forEach(el => el.style.cssText = 'font:13px system-ui;padding:6px 8px;border-radius:6px;border:1px solid #555;background:#222;color:#fff;cursor:pointer');
@@ -214,7 +214,7 @@
   async function start() {
     try {
       await put('source', { url: location.href, startedAt: Date.now() });
-      broadcasting = true; last = ''; btn.textContent = '\u23f9 Stop broadcasting'; form.style.display = 'none'; needLogin.style.display = 'none';
+      broadcasting = true; last = ''; finished = null; btn.textContent = '\u23f9 Stop broadcasting'; form.style.display = 'none'; needLogin.style.display = 'none';
       setStatus('live', '#3ccf7a'); tick();
     } catch (e) { handleError(e, false); }
   }
@@ -229,11 +229,48 @@
   $('[data-switch]').onclick = e => { e.preventDefault(); signOut(); askLogin('', true); setStatus('signed out'); };
   $('[data-x]').onclick = () => (ui.style.display = 'none');
 
+  // Snapshot of the draft area for troubleshooting (e.g. a phase the reader doesn't understand yet).
+  function pageInfo() {
+    const short = el => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') +
+      (typeof el.className === 'string' && el.className.trim() ? '.' + el.className.trim().split(/\s+/).slice(0, 8).join('.') : '');
+    const chain = el => { const out = []; for (let n = el, k = 0; n && n !== document.body && k < 6; n = n.parentElement, k++) out.push(short(n)); return out.join(' < '); };
+    const mine = el => ui.contains(el) || dbg.contains(el);
+    const imgs = [...document.querySelectorAll('img')].filter(i => !mine(i) && /champion|splash|tile|portrait|icon|loading/i.test(i.currentSrc || i.src))
+      .slice(0, 60).map(i => ({ src: (i.currentSrc || i.src).replace(/^https?:\/\/[^/]+/, ''), alt: i.alt, cls: i.className, in: chain(i.parentElement) }));
+    const ids = [...document.querySelectorAll('[id]')].filter(e => !mine(e)).map(e => e.id).filter(id => /blue|red|pick|ban|role|swap|timer|phase|lane/i.test(id)).slice(0, 150);
+    const roleEls = [...document.querySelectorAll('[class*="role" i],[id*="role" i],[class*="swap" i],[class*="lane" i],[draggable="true"]')]
+      .filter(e => !mine(e)).slice(0, 25).map(e => ({ el: short(e), html: e.outerHTML.replace(/\s+/g, ' ').slice(0, 400) }));
+    const text = [...document.body.children].filter(e => !mine(e)).map(e => e.innerText || '').join(' ').replace(/\s+/g, ' ').slice(0, 800);
+    return JSON.stringify({ url: location.pathname + location.search, read: readDraft(), ids, imgs, roleEls, text }, null, 1);
+  }
+  $('[data-info]').onclick = () => {
+    const info = pageInfo();
+    const show = () => {                                       // clipboard blocked: show it to copy by hand
+      dbg.style.display = 'block'; dbg.style.userSelect = 'text'; dbg.textContent = info;
+      const r = document.createRange(); r.selectNodeContents(dbg); getSelection().removeAllRanges(); getSelection().addRange(r);
+      setStatus('select + copy the text on the left');
+    };
+    (navigator.clipboard ? navigator.clipboard.writeText(info) : Promise.reject()).then(() => setStatus('page info copied', '#3ccf7a'), show);
+  };
+
   // --------- Change detection -> throttled writes ---------
+  // Once every pick is locked, the draft is finished. drafter.lol then re-renders the page for its
+  // role phase, which can read as missing or broken champions. Keep sending the finished draft until
+  // the page shows a complete draft again (e.g. after a role swap) or the URL changes (next game).
+  let finished = null, finishedUrl = '', holding = false;
+  const picksDone = d => ['blue', 'red'].every(s => d[s].picks.every(p => p.champ && p.locked));
+  function guard(draft) {
+    if (finished && finishedUrl !== location.href) finished = null;
+    if (picksDone(draft)) { finished = draft; finishedUrl = location.href; holding = false; return draft; }
+    holding = !!finished;
+    return finished || draft;
+  }
+
   function tick() {
-    const draft = readDraft();
+    const was = holding, draft = guard(readDraft());
     if (debug) showDebug(draft);
     if (!broadcasting) return;
+    if (holding !== was) setStatus(holding ? 'live - draft finished' : 'live', '#3ccf7a');
     const json = JSON.stringify(draft);
     if (json === last) return;
     last = json; pending = draft;
@@ -242,7 +279,7 @@
   async function flush() {
     if (!pending) return;
     const d = pending; pending = null; lastSent = Date.now();
-    try { await put('draft', { ...d, updatedAt: Date.now() }); setStatus('live', '#3ccf7a'); }
+    try { await put('draft', { ...d, updatedAt: Date.now() }); setStatus(holding ? 'live - draft finished' : 'live', '#3ccf7a'); }
     catch (e) {
       console.error('[broadcaster]', e); last = '';
       handleError(e, true);
