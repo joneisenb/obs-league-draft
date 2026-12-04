@@ -18,6 +18,10 @@ input[type=range] { padding: 0; vertical-align: middle; }
 @media (max-width: 640px) { .teams { grid-template-columns: 1fr; } }
 fieldset { border: 1px solid var(--edge); border-radius: 8px; display: grid; gap: 8px; }
 fieldset.blue { border-left: 4px solid var(--blue); } fieldset.red { border-left: 4px solid var(--red); }
+.side-chip { font-size: 12px; font-weight: 600; margin-left: 6px; } fieldset.blue .side-chip { color: var(--blue); } fieldset.red .side-chip { color: var(--red); }
+.players { display: grid; gap: 4px; margin-top: 4px; }
+.player { display: flex; gap: 4px; align-items: center; } .player span { width: 16px; color: var(--muted); font-size: 12px; text-align: right; }
+.player input { flex: 1; min-width: 0; padding: 5px 8px; } .player button { padding: 4px 8px; } .player button:disabled { opacity: .3; cursor: default; }
 .score { display: flex; align-items: center; gap: 10px; } .score output { font-size: 22px; font-weight: 700; min-width: 24px; text-align: center; }
 .toggle { display: flex; gap: 6px; align-items: center; } .toggle.danger { color: #ffb4bc; }
 .err { color: var(--red); } .hint { color: var(--muted); margin: 4px 0 0; }

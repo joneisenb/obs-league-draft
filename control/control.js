@@ -1,5 +1,5 @@
 import { CONFIG, channel } from '../config.js';
-import { normalizeDraft } from '../shared/draft.js';
+import { normalizeDraft, normalizeTeam, teamsBySide, ROLES } from '../shared/draft.js';
 import { loadChampions, allChampions, resolve } from '../shared/ddragon.js';
 import { listen, Auth, write } from '../shared/firebase.js';
 
@@ -7,7 +7,7 @@ const CH = channel();
 const base = `channels/${CH}`;
 const $ = id => document.getElementById(id);
 const auth = new Auth();
-let tree = {};
+let tree = {}, gotData = false;
 $('ch').textContent = `· ${CH}`;
 
 // Bookmarklet: loads broadcaster.js from this same site into the drafter.lol tab.
@@ -34,6 +34,7 @@ async function signedIn() {
   $('who').textContent = tokenEmail(auth.idToken);
   $('signout').hidden = false;
   $('login').hidden = true; $('app').hidden = false;
+  migrate(tree.meta || {});
 }
 $('login-form').onsubmit = async e => {
   e.preventDefault(); $('login-err').textContent = '';
@@ -65,13 +66,59 @@ document.querySelectorAll('[data-meta-num]').forEach(el => {
   const send = debounce(() => patchMeta({ [el.dataset.metaNum]: Number(el.value) }), 120);
   el.addEventListener('input', send);
 });
-document.querySelectorAll('[data-score]').forEach(b => b.onclick = () => {
-  const k = b.dataset.score; patchMeta({ [k]: Math.max(0, (tree.meta?.[k] || 0) + Number(b.dataset.d)) });
-});
-$('swap').onclick = () => {
+
+// ───────────── Teams (stored per team; meta.blueTeam picks the blue-side team) ─────────────
+const teamData = k => {
   const m = tree.meta || {};
-  patchMeta({ blueName: m.redName || '', redName: m.blueName || '', blueLogo: m.redLogo || '', redLogo: m.blueLogo || '', blueScore: m.redScore || 0, redScore: m.blueScore || 0 });
+  return normalizeTeam(m.teams ? m.teams[k] : teamsBySide(m)[k === 'a' ? 'blue' : 'red']);   // old data shows until migrated
 };
+const patchTeam = (k, obj) => write(auth, `${base}/meta/teams/${k}`, obj, 'PATCH').catch(err => alert(err.message));
+for (const fs of document.querySelectorAll('fieldset[data-team]')) {
+  const k = fs.dataset.team;
+  fs.insertAdjacentHTML('beforeend', `
+    <input data-field="name" placeholder="Team name">
+    <input data-field="logo" placeholder="Logo URL (optional)">
+    <div class="score"><button data-d="-1">−</button><output>0</output><button data-d="1">+</button></div>
+    <div class="players">${ROLES.map((r, i) => `
+      <div class="player"><span>${i + 1}</span><input data-player="${i}" placeholder="${r}">
+        <button data-move="${i}" data-by="-1" title="Move up" ${i ? '' : 'disabled'}>↑</button>
+        <button data-move="${i}" data-by="1" title="Move down" ${i < 4 ? '' : 'disabled'}>↓</button></div>`).join('')}
+    </div>`);
+  fs.querySelectorAll('[data-field]').forEach(el => el.addEventListener('input', debounce(() => patchTeam(k, { [el.dataset.field]: el.value.trim() }), 400)));
+  // Roster is read from the boxes themselves, so quick edits across several boxes never overwrite each other.
+  const roster = () => [...fs.querySelectorAll('[data-player]')].map(el => el.value.trim());
+  const sendRoster = debounce(() => patchTeam(k, { players: roster() }), 400);
+  fs.querySelectorAll('[data-player]').forEach(el => el.addEventListener('input', sendRoster));
+  fs.querySelectorAll('.score button').forEach(b => b.onclick = () => patchTeam(k, { score: Math.max(0, teamData(k).score + Number(b.dataset.d)) }));
+  fs.querySelectorAll('[data-move]').forEach(b => b.onclick = () => {
+    const i = Number(b.dataset.move), j = i + Number(b.dataset.by), players = roster();
+    [players[i], players[j]] = [players[j], players[i]];
+    fs.querySelector(`[data-player="${i}"]`).value = players[i]; fs.querySelector(`[data-player="${j}"]`).value = players[j];
+    patchTeam(k, { players });
+  });
+}
+$('swap').onclick = () => patchMeta({ blueTeam: tree.meta?.blueTeam === 'b' ? 'a' : 'b' });
+
+function fillTeams(m) {
+  const sides = teamsBySide(m);
+  for (const fs of document.querySelectorAll('fieldset[data-team]')) {
+    const k = fs.dataset.team, t = teamData(k), side = sides.blue.key === k ? 'blue' : 'red';
+    fs.classList.toggle('blue', side === 'blue'); fs.classList.toggle('red', side === 'red');
+    fs.querySelector('.side-chip').textContent = side === 'blue' ? 'Blue side' : 'Red side';
+    fs.querySelector('.score output').textContent = t.score;
+    fs.querySelectorAll('[data-field]').forEach(el => { if (document.activeElement !== el) el.value = t[el.dataset.field]; });
+    fs.querySelectorAll('[data-player]').forEach(el => { if (document.activeElement !== el) el.value = t.players[el.dataset.player]; });
+  }
+}
+
+// One-time move from the old per-side fields (blueName, redName, ...) to per-team storage.
+let migrated = false;
+function migrate(m) {
+  if (migrated || !gotData || m.teams || !auth.idToken) return;   // wait for real data, never overwrite
+  migrated = true;
+  const s = teamsBySide(m);
+  patchMeta({ teams: { a: { name: s.blue.name, logo: s.blue.logo, score: s.blue.score }, b: { name: s.red.name, logo: s.red.logo, score: s.red.score } }, blueTeam: 'a' });
+}
 
 // ───────────── Manual draft editor ─────────────
 const grid = $('manual-grid');
@@ -117,12 +164,13 @@ loadChampions().then(list => { $('champ-list').innerHTML = list.map(c => `<optio
 
 let filledOnce = false;
 listen(base, t => {
-  tree = t || {};
+  tree = t || {}; gotData = true;
   const m = tree.meta || {};
   document.querySelectorAll('[data-meta]').forEach(el => { if (document.activeElement !== el) el.value = m[el.dataset.meta] || ''; });
   document.querySelectorAll('[data-meta-bool]').forEach(el => { el.checked = el.dataset.metaBool === 'visible' ? m.visible !== false : !!m[el.dataset.metaBool]; });
   document.querySelectorAll('[data-meta-num]').forEach(el => { if (document.activeElement !== el && m[el.dataset.metaNum] != null) el.value = m[el.dataset.metaNum]; });
-  $('blueScore').value = m.blueScore || 0; $('redScore').value = m.redScore || 0;
+  migrate(m);
+  fillTeams(m);
 
   const src = tree.source;
   const age = tree.draft?.updatedAt ? Math.round((Date.now() - tree.draft.updatedAt) / 1000) : null;

@@ -45,19 +45,11 @@
     <section class="card">
       <h2>Teams</h2>
       <div class="teams">
-        <fieldset class="blue">
-          <legend>Blue side</legend>
-          <input data-meta="blueName" placeholder="Team name">
-          <input data-meta="blueLogo" placeholder="Logo URL (optional)">
-          <div class="score"><button data-score="blueScore" data-d="-1">−</button><output id="blueScore">0</output><button data-score="blueScore" data-d="1">+</button></div>
-        </fieldset>
-        <fieldset class="red">
-          <legend>Red side</legend>
-          <input data-meta="redName" placeholder="Team name">
-          <input data-meta="redLogo" placeholder="Logo URL (optional)">
-          <div class="score"><button data-score="redScore" data-d="-1">−</button><output id="redScore">0</output><button data-score="redScore" data-d="1">+</button></div>
-        </fieldset>
+        <fieldset class="team" data-team="a"><legend>Team 1 <span class="side-chip"></span></legend></fieldset>
+        <fieldset class="team" data-team="b"><legend>Team 2 <span class="side-chip"></span></legend></fieldset>
       </div>
+      <p class="hint">Players stay with their team when you swap sides. Player 1 shows on that team's first pick card, and so on;
+        use ↑ ↓ to match the order they actually pick in.</p>
       <div class="row">
         <input data-meta="gameLabel" placeholder="Game label, e.g. Game 2 · Bo3">
         <button id="swap">⇄ Swap sides</button>

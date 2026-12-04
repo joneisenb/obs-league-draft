@@ -5,7 +5,7 @@ Any browser: drafter.lol spectator tab
   └─ 📡 bookmark loads broadcaster.js, which reads the draft → Firebase Realtime Database (free)
                                         │
 Streamer's OBS: Browser Source ◄────────┘  overlay on GitHub Pages (free)
-Control panel (you): team names, score, mute, manual override ──► Firebase
+Control panel (you): teams, players, score, manual override ──► Firebase
 ```
 
 No server to run. The streamer only adds one URL to OBS.
@@ -13,7 +13,7 @@ No server to run. The streamer only adds one URL to OBS.
 | Folder | What it is |
 |---|---|
 | `overlay/` | The 1920×1080 OBS draft scene (HTML/CSS/JS) |
-| `control/` | Control panel for team names, logos, score, visibility, manual draft |
+| `control/` | Control panel for teams (name, logo, score, players), sides, visibility, manual draft |
 | `broadcaster/` | Reads the draft on drafter.lol (loaded by a bookmark) |
 | `userscript/` | Optional Tampermonkey auto-loader for the broadcaster |
 | `shared/` | Draft model, Data Dragon lookup, Firebase client |
@@ -116,7 +116,7 @@ The broadcaster has to know where drafter.lol puts each slot. Open a test draft'
 ## 6. Match day
 
 **Whoever runs the draft** (doesn't have to be the streamer):
-1. Open the control panel → set team names, logos, score, game label.
+1. Open the control panel → fill in **Team 1** and **Team 2** (name, logo, players), the score and the game label. Press **⇄ Swap sides** if Team 1 isn't on blue. Each team keeps its players and score when you swap, so between games you only swap sides. Player 1 shows on that team's first pick card; use ↑ ↓ to match the order they actually pick in.
 2. Open the drafter.lol **spectator** link → click the **📡 Broadcast Draft** bookmark → **Broadcast this draft** → **Sign in** (pop-up window). The panel shows `live`.
 3. Keep that tab open during the draft. If the page reloads, click the bookmark again (you stay signed in for that tab).
 4. Next game: open the new spectator link, click the bookmark, Broadcast. Update the score.

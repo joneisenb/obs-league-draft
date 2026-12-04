@@ -83,3 +83,20 @@ export function diff(prev, next) {
   if (np === 'done' && pp !== 'done') events.push({ kind: 'complete' });
   return events;
 }
+
+// Teams are stored per team (meta.teams.a / .b, each { name, logo, score, players[5] }) and
+// meta.blueTeam says which one is on blue side, so swapping sides never mixes up rosters.
+// Older data with blueName/redName/... still works.
+export const ROLES = ['Top', 'Jungle', 'Mid', 'Bot', 'Support'];
+export function normalizeTeam(t = {}) {
+  return { name: t.name || '', logo: t.logo || '', score: Number(t.score) || 0,
+    players: Array.from({ length: 5 }, (_, i) => String(t.players?.[i] ?? '').trim()) };
+}
+export function teamsBySide(meta = {}) {
+  if (meta.teams) {
+    const blue = meta.blueTeam === 'b' ? 'b' : 'a', red = blue === 'a' ? 'b' : 'a';
+    return { blue: { key: blue, ...normalizeTeam(meta.teams[blue]) }, red: { key: red, ...normalizeTeam(meta.teams[red]) } };
+  }
+  const legacy = s => normalizeTeam({ name: meta[`${s}Name`], logo: meta[`${s}Logo`], score: meta[`${s}Score`] });
+  return { blue: { key: 'a', ...legacy('blue') }, red: { key: 'b', ...legacy('red') } };
+}

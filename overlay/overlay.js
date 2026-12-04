@@ -1,5 +1,5 @@
 import { channel } from '../config.js';
-import { normalizeDraft, emptyDraft, currentStep, diff, ORDER, PHASE_LABEL } from '../shared/draft.js';
+import { normalizeDraft, emptyDraft, currentStep, diff, teamsBySide, ORDER, PHASE_LABEL } from '../shared/draft.js';
 import { loadChampions, resolve, allChampions, img } from '../shared/ddragon.js';
 import { listen } from '../shared/firebase.js';
 
@@ -31,7 +31,7 @@ for (const side of ['blue', 'red']) for (const type of ['bans', 'picks']) {
 }
 
 // ───────────── Rendering ─────────────
-let prev = null, meta = {}, stepKey = null, timerMax = 30, lastFearless = '';
+let prev = null, meta = {}, sides = teamsBySide({}), stepKey = null, timerMax = 30, lastFearless = '';
 
 // ───────────── Spotlight ─────────────
 // Shows the champion on the active slot while it's being hovered, then keeps the last locked-in
@@ -77,8 +77,8 @@ function renderSpotlight(draft, step) {
   }
 
   const card = spot.target;
-  const team = f.side === 'blue' ? (meta.blueName || 'Blue') : (meta.redName || 'Red');
-  card.querySelector('.sp-who').textContent = `${team} \u00b7 ${f.type === 'bans' ? 'Ban' : 'Pick'} ${f.i + 1}`;
+  const t = sides[f.side], player = f.type === 'picks' && t.players[f.i];
+  card.querySelector('.sp-who').textContent = `${t.name || (f.side === 'blue' ? 'Blue' : 'Red')} \u00b7 ${player || `${f.type === 'bans' ? 'Ban' : 'Pick'} ${f.i + 1}`}`;
   const state = f.slot.locked ? 'locked' : 'hover';
   if (card.dataset.state === 'hover' && state === 'locked') {
     card.classList.remove('just-locked'); void card.offsetWidth; card.classList.add('just-locked');
@@ -136,12 +136,18 @@ function render(draft) {
 
 function renderMeta(m) {
   meta = m || {};
-  $('blue-name').textContent = meta.blueName || 'BLUE';
-  $('red-name').textContent  = meta.redName  || 'RED';
-  $('blue-score').textContent = meta.blueScore ?? 0;
-  $('red-score').textContent  = meta.redScore  ?? 0;
+  sides = teamsBySide(meta);          // teams carry their players to whichever side they're on
+  for (const side of ['blue', 'red']) {
+    const t = sides[side];
+    $(`${side}-name`).textContent = t.name || side.toUpperCase();
+    $(`${side}-score`).textContent = t.score;
+    setImg($(`${side}-logo`), t.logo);
+    slots[side].picks.forEach((el, i) => {
+      el.querySelector('.label .role').textContent = t.players[i] || `Pick ${i + 1}`;
+      el.classList.toggle('has-player', !!t.players[i]);
+    });
+  }
   $('game-label').textContent = meta.gameLabel || '';
-  setImg($('blue-logo'), meta.blueLogo); setImg($('red-logo'), meta.redLogo);
   $('stage').classList.toggle('hidden', meta.visible === false);
 }
 const setImg = (el, src) => src ? el.setAttribute('src', src) : el.removeAttribute('src');
@@ -174,7 +180,9 @@ else {
 
 // ───────────── Demo: fake draft so you can design without a live room ─────────────
 function runDemo() {
-  renderMeta({ blueName: 'Blue Univ', redName: 'Red State', blueScore: 2, redScore: 1, gameLabel: 'Game 4 · Bo5 · Fearless' });
+  renderMeta({ gameLabel: 'Game 4 · Bo5 · Fearless', blueTeam: 'a', teams: {
+    a: { name: 'Blue Univ', score: 2, players: ['Summit', 'Canopy', 'Meridian', 'Volley', 'Anchor'] },
+    b: { name: 'Red State', score: 1, players: ['Granite', 'Thicket', 'Prism', 'Flare', 'Harbor'] } } });
   const fallback = ['Ahri', 'Aatrox', 'Jinx', 'LeeSin', 'Thresh', 'Orianna', 'Kaisa', 'Vi', 'Nautilus', 'Azir', 'Gnar', 'Varus', 'Rell', 'Sejuani', 'Viktor',
     'KSante', 'Ezreal', 'Rakan', 'Maokai', 'Corki', 'Renekton', 'Xayah', 'Ashe', 'Braum', 'Syndra', 'Jayce', 'Kalista', 'Poppy', 'Taliyah', 'Nidalee',
     'Jax', 'Rumble', 'Lucian', 'Nami', 'Yone', 'Wukong', 'Zeri', 'Alistar', 'Sylas', 'Graves', 'Camille', 'Leona', 'Senna', 'Akali', 'Galio',
