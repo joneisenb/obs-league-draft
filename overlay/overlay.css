@@ -22,17 +22,17 @@
 
   /* Layout (1920 × 1080) */
   --gutter: 40px;
-  --top: 36px;
+  --top: 0px;
   --hud-h: 124px;
-  --picks-top: 580px;                       /* picks + bans sit at the bottom */
+  --picks-top: 680px;                       /* picks sit at the bottom, bans just above */
   --pick-w: 178px;
   --pick-h: 360px;
   --pick-gap: 4px;
-  --bans-top: 964px;
+  --bans-top: 584px;
   --ban: 76px;
   --ban-gap: 8px;
-  --fl-top: 160px;                          /* Fearless rows are centered between header and picks */
-  --fl-icon: 50px;
+  --fl-gap: 16px;                           /* Fearless rows sit this far above the picks */
+  --fl-icon: 36px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -55,16 +55,15 @@ body.transparent .bg { display: none; }
 
 /* ═════════════════ Header ═════════════════ */
 #hud {
-  position: absolute; top: var(--top); left: var(--gutter); right: var(--gutter); height: var(--hud-h);
+  position: absolute; top: var(--top); left: 0; right: 0; height: var(--hud-h);
   display: grid; grid-template-columns: 1fr 110px 340px 110px 1fr;
-  background: var(--panel); border: 1px solid var(--edge);
-  box-shadow: inset 0 0 0 3px var(--panel), inset 0 0 0 4px rgba(205, 215, 220, 0.06);
+  background: var(--panel); border-bottom: 1px solid var(--edge);
 }
 .team, .score, .core { position: relative; }
 /* thin dividers between the sections */
 .score.blue, .core, .score.red, .team.red { border-left: 1px solid var(--edge); }
 
-.team { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 0 32px; }
+.team { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 0 var(--gutter); }
 .team::after { content: ''; position: absolute; left: -1px; right: -1px; bottom: -1px; height: 3px; }
 .team.blue::after { background: linear-gradient(90deg, var(--blue), transparent 85%); }
 .team.red::after  { background: linear-gradient(270deg, var(--red), transparent 85%); }
@@ -85,8 +84,8 @@ body.transparent .bg { display: none; }
 .score.red  span { color: var(--red); }
 
 .core { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-.core::before {   /* diamond on the top edge */
-  content: ''; position: absolute; top: -5px; left: 50%; width: 8px; height: 8px; margin-left: -4px;
+.core::before {   /* diamond on the bottom edge */
+  content: ''; position: absolute; bottom: -5px; z-index: 2; left: 50%; width: 8px; height: 8px; margin-left: -4px;
   transform: rotate(45deg); border: 1px solid var(--accent); background: var(--bg-1);
 }
 .phase { font: 600 16px var(--display); letter-spacing: .14em; color: var(--accent); text-transform: uppercase; }
@@ -168,13 +167,27 @@ body.transparent .bg { display: none; }
 }
 .ban[data-state="hover"] img { opacity: .8; filter: none; }
 
+/* ═════════════════ Blue / red split: a glowing light down the middle ═════════════════ */
+/* Drawn behind the cards: the glow shows in the gap between the teams and in the open space above. */
+.split {
+  position: absolute; left: 50%; top: var(--hud-h); bottom: 0; width: 220px; margin-left: -110px; pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 1.5px), #fff calc(50% - 1.5px), #fff calc(50% + 1.5px), transparent calc(50% + 1.5px)),
+    linear-gradient(90deg, transparent calc(50% - 7px), rgba(255, 255, 255, .45) 50%, transparent calc(50% + 7px)),
+    linear-gradient(90deg, transparent 10%, rgba(74, 168, 255, .16) 38%, rgba(74, 168, 255, .55) calc(50% - 2px), transparent calc(50% - 2px)),
+    linear-gradient(90deg, transparent calc(50% + 2px), rgba(239, 90, 111, .55) calc(50% + 2px), rgba(239, 90, 111, .16) 62%, transparent 90%);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%);
+          mask-image: linear-gradient(180deg, transparent, #000 22%);
+}
+
 /* ═════════════════ Fearless history: game number + crossed-out icons ═════════════════ */
-#fearless { position: absolute; top: var(--fl-top); height: calc(var(--picks-top) - var(--fl-top)); left: 50%; transform: translateX(-50%);
-  display: flex; flex-direction: column; justify-content: center; gap: 10px; }
+#fearless { position: absolute; bottom: calc(1080px - var(--picks-top) + var(--fl-gap)); left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: 6px; }
 #fearless[hidden] { display: none; }
-.fl-row { display: flex; align-items: center; gap: 6px; }
-.fl-row .g { width: 46px; font: 700 20px var(--sans); letter-spacing: .04em; color: var(--accent); }
-.fl-row .sep { width: 22px; }
+.fl-row { display: flex; align-items: center; gap: 5px; }
+.fl-row .g { width: 34px; font: 700 15px var(--sans); letter-spacing: .04em; color: var(--accent); }
+.fl-row .g.mirror { visibility: hidden; }                            /* keeps the row centered on the split */
+.fl-row .sep { width: 28px; }
 .fl-icon { position: relative; width: var(--fl-icon); height: var(--fl-icon); background: var(--slot-bg); border: 1px solid var(--edge); overflow: hidden; }
 .fl-icon img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) brightness(.75); }
 .fl-icon:not(.empty)::after {

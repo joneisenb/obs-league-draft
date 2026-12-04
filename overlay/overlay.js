@@ -56,7 +56,7 @@ function renderFearless(f) {
   };
   const five = list => Array.from({ length: 5 }, (_, i) => icon(list?.[i])).join('');
   $('fearless').innerHTML = Array.from({ length: games }, (_, g) =>
-    `<div class="fl-row"><div class="g">G${g + 1}</div>${five(f.blue[g])}<div class="sep"></div>${five(f.red[g])}</div>`).join('');
+    `<div class="fl-row"><div class="g">G${g + 1}</div>${five(f.blue[g])}<div class="sep"></div>${five(f.red[g])}<div class="g mirror">G${g + 1}</div></div>`).join('');
 }
 
 function render(draft) {
