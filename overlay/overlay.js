@@ -104,11 +104,6 @@ function update(rawDraft) {
   prev = draft;
 }
 
-function setStatus(text, show) {
-  $('status-text').textContent = text;
-  $('status').classList.toggle('show', !!show);
-}
-
 // ───────────── Boot ─────────────
 await loadChampions();
 
@@ -119,13 +114,12 @@ else {
     // Manual mode replaces picks/bans but keeps the live fearless history.
     const live = tree?.draft;
     update(tree?.meta?.manual ? { ...(tree?.manual || {}), fearless: live?.fearless } : live);
-  }, status => setStatus('Reconnecting to draft feed…', status !== 'connected'));
+  }, status => console.info('[firebase]', status));
 }
 
 // ───────────── Demo: fake draft so you can design without a live room ─────────────
 function runDemo() {
   renderMeta({ blueName: 'Blue Univ', redName: 'Red State', blueScore: 2, redScore: 1, gameLabel: 'Game 4 · Bo5 · Fearless' });
-  setStatus('Demo mode · simulated draft', true);
   const fallback = ['Ahri', 'Aatrox', 'Jinx', 'LeeSin', 'Thresh', 'Orianna', 'Kaisa', 'Vi', 'Nautilus', 'Azir', 'Gnar', 'Varus', 'Rell', 'Sejuani', 'Viktor',
     'KSante', 'Ezreal', 'Rakan', 'Maokai', 'Corki', 'Renekton', 'Xayah', 'Ashe', 'Braum', 'Syndra', 'Jayce', 'Kalista', 'Poppy', 'Taliyah', 'Nidalee',
     'Jax', 'Rumble', 'Lucian', 'Nami', 'Yone', 'Wukong', 'Zeri', 'Alistar', 'Sylas', 'Graves', 'Camille', 'Leona', 'Senna', 'Akali', 'Galio',
