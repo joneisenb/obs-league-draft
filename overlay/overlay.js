@@ -66,9 +66,16 @@ function featured(draft, step) {
   return null;
 }
 
+// After the last pick locks, the spotlight shows it for a moment, then fades out for good.
+const SPOT_HIDE_AFTER_DONE_MS = 3000;
+let doneTimer = null, doneHidden = false;
+
 function renderSpotlight(draft, step) {
+  if (step.phase === 'done') {
+    if (!doneTimer && !doneHidden) doneTimer = setTimeout(() => { doneHidden = true; spot.el.classList.remove('show'); }, SPOT_HIDE_AFTER_DONE_MS);
+  } else { clearTimeout(doneTimer); doneTimer = null; doneHidden = false; }     // new draft: spotlight is back
   const f = featured(draft, step);
-  const c = f && resolve(f.slot.champ);
+  const c = !doneHidden && f && resolve(f.slot.champ);
   spot.el.classList.toggle('show', !!c);
   if (!c) { spot.key = ''; return; }
 
