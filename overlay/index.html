@@ -6,30 +6,27 @@
   <!-- OBS Browser Source: 1920 x 1080.  URL options: ?ch=main  ?demo  ?debug  ?transparent -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Barlow+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="overlay.css">
 </head>
 <body>
   <div id="stage" class="hidden">
     <!-- Background layers -->
     <div class="bg">
-      <div class="bg-grid"></div>
       <div class="bg-glow"></div>
-      <div class="bg-sweep"></div>
-      <div class="bg-scanlines"></div>
       <div class="bg-vignette"></div>
     </div>
 
     <!-- Header -->
     <header id="hud">
       <div class="team blue">
-        <div class="team-meta"><span class="side-tag">BLUE SIDE</span><span class="dash"></span></div>
+        <div class="team-meta"><span class="side-tag">Blue Side</span></div>
         <div class="team-row">
           <img class="logo" id="blue-logo" alt="">
           <div class="name" id="blue-name">BLUE</div>
         </div>
       </div>
-      <div class="score blue"><span class="score-label">W</span><span id="blue-score">0</span></div>
+      <div class="score blue"><span id="blue-score">0</span></div>
 
       <div class="core">
         <div class="phase" id="phase">BAN PHASE 1</div>
@@ -38,9 +35,9 @@
         <div class="game" id="game-label"></div>
       </div>
 
-      <div class="score red"><span id="red-score">0</span><span class="score-label">W</span></div>
+      <div class="score red"><span id="red-score">0</span></div>
       <div class="team red">
-        <div class="team-meta"><span class="dash"></span><span class="side-tag">RED SIDE</span></div>
+        <div class="team-meta"><span class="side-tag">Red Side</span></div>
         <div class="team-row">
           <div class="name" id="red-name">RED</div>
           <img class="logo" id="red-logo" alt="">
@@ -50,22 +47,18 @@
 
     <!-- Picks -->
     <section class="picks blue" data-side="blue"></section>
-    <div class="vs"><span>V</span><span>S</span></div>
+    <div class="vs"><i class="diamond"></i><span>VS</span><i class="diamond"></i></div>
     <section class="picks red" data-side="red"></section>
 
     <!-- Bans -->
-    <section class="bans blue" data-side="blue"><div class="section-label">BANS</div><div class="row"></div></section>
-    <section class="bans red" data-side="red"><div class="row"></div><div class="section-label">BANS</div></section>
+    <section class="bans blue" data-side="blue"><div class="row"></div></section>
+    <section class="bans red" data-side="red"><div class="row"></div></section>
 
     <!-- Fearless history: one row per earlier game -->
     <section id="fearless" hidden></section>
 
-    <!-- Status line -->
-    <footer id="status">
-      <span class="dot"></span><span id="status-text">DRAFT FEED // LIVE</span>
-      <span class="spacer"></span>
-      <span id="status-step">STEP 00/20</span>
-    </footer>
+    <!-- Status note: only shown in demo mode or while the connection is down -->
+    <footer id="status"><span class="dot"></span><span id="status-text"></span></footer>
   </div>
 
   <pre id="debug" hidden></pre>

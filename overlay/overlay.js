@@ -20,11 +20,10 @@ for (const side of ['blue', 'red']) for (const type of ['bans', 'picks']) {
     el.className = `slot ${type === 'bans' ? 'ban' : 'pick'}`;
     el.dataset.state = 'empty';
     el.innerHTML = type === 'picks'
-      ? `<div class="frame"><div class="idx">${pad(i + 1)}</div><img alt=""><div class="tint"></div><div class="scan"></div>
-           <div class="state">SELECTING</div><div class="flash"></div>
-           <div class="label"><span class="role">PICK ${pad(i + 1)}</span><span class="name"></span></div></div>
-         <span class="tag">${side === 'blue' ? 'B' : 'R'}${i + 1}</span>`
-      : `<div class="frame"><img alt=""><div class="tint"></div><div class="scan"></div><div class="flash"></div></div>`;
+      ? `<div class="frame"><div class="idx">${i + 1}</div><img alt=""><div class="tint"></div>
+           <div class="state">Selecting</div><div class="flash"></div>
+           <div class="label"><span class="role">Pick ${i + 1}</span><span class="name"></span></div></div>`
+      : `<div class="frame"><img alt=""><div class="tint"></div><div class="flash"></div></div>`;
     el.addEventListener('animationend', e => { if (e.animationName === 'flash') el.classList.remove('just-locked'); });
     box.appendChild(el);
     slots[side][type].push(el);
@@ -66,12 +65,11 @@ function render(draft) {
     draft[side][type].forEach((s, i) => renderSlot(slots[side][type][i], s, type, step.side === side && step.type === type && step.i === i));
   }
   $('phase').textContent = PHASE_LABEL[step.phase];
-  $('status-step').textContent = `STEP ${pad(Math.min(step.n, 20))}/20`;
 
   // Timer + bar in the active team's color
   if (`${step.n}` !== stepKey) { stepKey = `${step.n}`; timerMax = Math.max(draft.timer || 30, 1); }
   const t = step.phase === 'done' ? null : draft.timer;
-  $('timer').textContent = t == null ? (step.phase === 'done' ? 'LOCK' : '--') : pad(t);
+  $('timer').textContent = t == null ? (step.phase === 'done' ? '✓' : '–') : t;
   $('timer').classList.toggle('urgent', t != null && t <= 10);
   const fill = $('timerfill');
   fill.className = step.side || '';
@@ -106,9 +104,9 @@ function update(rawDraft) {
   prev = draft;
 }
 
-function setStatus(text, offline) {
+function setStatus(text, show) {
   $('status-text').textContent = text;
-  $('status').classList.toggle('offline', !!offline);
+  $('status').classList.toggle('show', !!show);
 }
 
 // ───────────── Boot ─────────────
@@ -121,18 +119,18 @@ else {
     // Manual mode replaces picks/bans but keeps the live fearless history.
     const live = tree?.draft;
     update(tree?.meta?.manual ? { ...(tree?.manual || {}), fearless: live?.fearless } : live);
-  }, status => setStatus(status === 'connected' ? 'DRAFT FEED // LIVE' : 'DRAFT FEED // RECONNECTING', status !== 'connected'));
+  }, status => setStatus('Reconnecting to draft feed…', status !== 'connected'));
 }
 
 // ───────────── Demo: fake draft so you can design without a live room ─────────────
 function runDemo() {
   renderMeta({ blueName: 'Blue Univ', redName: 'Red State', blueScore: 2, redScore: 1, gameLabel: 'Game 4 · Bo5 · Fearless' });
-  setStatus('DEMO MODE // SIMULATED DRAFT');
+  setStatus('Demo mode · simulated draft', true);
   const fallback = ['Ahri', 'Aatrox', 'Jinx', 'LeeSin', 'Thresh', 'Orianna', 'Kaisa', 'Vi', 'Nautilus', 'Azir', 'Gnar', 'Varus', 'Rell', 'Sejuani', 'Viktor',
     'KSante', 'Ezreal', 'Rakan', 'Maokai', 'Corki', 'Renekton', 'Xayah', 'Ashe', 'Braum', 'Syndra', 'Jayce', 'Kalista', 'Poppy', 'Taliyah', 'Nidalee',
     'Jax', 'Rumble', 'Lucian', 'Nami', 'Yone', 'Wukong', 'Zeri', 'Alistar', 'Sylas', 'Graves', 'Camille', 'Leona', 'Senna', 'Akali', 'Galio',
     'Ornn', 'Elise', 'Kennen', 'Lulu', 'Aphelios', 'Karma', 'Zed', 'Ziggs', 'Gragas', 'Skarner'];
-  const pool = (allChampions().length ? allChampions().map(c => c.id) : fallback).sort(() => Math.random() - 0.5);
+  const pool = (allChampions().length ? allChampions().map(c => c.id) : [...fallback]).sort(() => Math.random() - 0.5);
   const d = emptyDraft();
   d.fearless = { blue: [0, 1, 2].map(() => pool.splice(0, 5)), red: [0, 1, 2].map(() => pool.splice(0, 5)) };
   let n = 0, t = 30, hovers = 0;
