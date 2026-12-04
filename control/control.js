@@ -24,8 +24,15 @@ const store = {
 };
 
 // ───────────── Auth ─────────────
+// Email of the signed-in user, read from the Firebase ID token.
+function tokenEmail(t) {
+  try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; } catch { return ''; }
+}
+
 async function signedIn() {
   store.set('draft-refresh', auth.refreshToken);
+  $('who').textContent = tokenEmail(auth.idToken);
+  $('signout').hidden = false;
   $('login').hidden = true; $('app').hidden = false;
 }
 $('login-form').onsubmit = async e => {
@@ -33,6 +40,15 @@ $('login-form').onsubmit = async e => {
   try { await auth.signIn($('email').value, $('password').value); signedIn(); }
   catch (err) { $('login-err').textContent = err.message; }
 };
+// Sign out: forget the saved session in this browser (also used by the broadcaster's sign-in pop-up).
+$('signout').onclick = () => {
+  store.set('draft-refresh', null);
+  auth.idToken = auth.refreshToken = null; auth.expires = 0;
+  $('who').textContent = ''; $('signout').hidden = true;
+  $('app').hidden = true; $('login').hidden = false;
+  $('password').value = ''; $('email').focus();
+};
+
 const saved = store.get('draft-refresh');
 if (saved) auth.restore(saved).then(signedIn).catch(() => store.set('draft-refresh', null));
 
