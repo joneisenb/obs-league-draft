@@ -158,6 +158,8 @@ Then in **Realtime Database → Data**, add `admins` → *your UID* → `true` *
 
 Also turn off **Authentication → Settings → User actions → Enable create (sign-up)**, so only people you add can have accounts.
 
+**Signed in with the wrong account?** If someone signs in to the bookmarklet with an account that isn't under `admins`, the panel says so and asks for a different account. **Switch account** at the bottom of the panel does the same at any time. On the control panel, use **Sign out** in the top right.
+
 ## 7. Designing
 
 The overlay is a full 1920×1080 scene in a clean, League-inspired style: slate background, thin framed panels with green accents, header with team names, score, phase and timer, ten pick cards, both ban rows, and the Fearless rows.
@@ -165,6 +167,7 @@ The overlay is a full 1920×1080 scene in a clean, League-inspired style: slate 
 - Start with the tokens at the top of `overlay/overlay.css`: theme colors (`--accent` is the green; set it to `#c8aa6e` for League gold), team colors, fonts (Cinzel for titles, Barlow Semi Condensed for everything else), and every position and size. Then restyle freely. Everything is plain HTML/CSS.
 - Slot states you can style: `[data-state="empty|hover|locked|nochamp"]`, `.active` (the slot whose turn it is), `.just-locked` (lock-in flash), and `#stage.complete` (draft finished).
 - Pick cards use Data Dragon **loading-screen art** (tall, 308×560). Bans and Fearless use square icons. Change this in `renderSlot()` in `overlay.js` (`img.splash` gives the wide splash art).
+- **Spotlight:** the big splash art in the middle shows the champion being hovered right now, then keeps the last locked-in champion up until the next team starts hovering. Bans show desaturated and crossed out. Size and position: `--sp-top`, `--sp-w`, `--sp-h`; styles are under `#spotlight` / `.sp-card` (`[data-side]`, `[data-type]`, `[data-state="hover|locked"]`, `.just-locked`).
 - **Fearless rows:** one row per earlier game (`G1`, `G2`, …) with that game's picks crossed out, read from drafter.lol's Fearless history. Nothing shows in game 1 or when the series isn't Fearless. The history keeps showing even when you switch to the manual draft.
 - URL options: `?demo` (fake draft), `?debug` (show the live JSON), `?transparent` (no background), `?ch=name` (separate channel; the control panel's bookmark carries it along automatically).
 

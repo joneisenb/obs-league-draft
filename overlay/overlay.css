@@ -33,6 +33,9 @@
   --ban-gap: 8px;
   --fl-gap: 16px;                           /* Fearless rows sit this far above the picks */
   --fl-icon: 36px;
+  --sp-top: 140px;                          /* spotlight (big splash) in the open middle area */
+  --sp-w: 1040px;
+  --sp-h: 370px;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -176,9 +179,47 @@ body.transparent .bg { display: none; }
     linear-gradient(90deg, transparent calc(50% - 7px), rgba(255, 255, 255, .45) 50%, transparent calc(50% + 7px)),
     linear-gradient(90deg, transparent 10%, rgba(74, 168, 255, .16) 38%, rgba(74, 168, 255, .55) calc(50% - 2px), transparent calc(50% - 2px)),
     linear-gradient(90deg, transparent calc(50% + 2px), rgba(239, 90, 111, .55) calc(50% + 2px), rgba(239, 90, 111, .16) 62%, transparent 90%);
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%);
-          mask-image: linear-gradient(180deg, transparent, #000 22%);
+  /* starts just under the spotlight's underline, so the light seems to drop out of it */
+  -webkit-mask-image: linear-gradient(180deg, transparent 38%, #000 47%);
+          mask-image: linear-gradient(180deg, transparent 38%, #000 47%);
 }
+
+/* ═════════════════ Spotlight: big splash of the current champion ═════════════════ */
+#spotlight { position: absolute; top: var(--sp-top); left: 50%; width: var(--sp-w); height: var(--sp-h); margin-left: calc(var(--sp-w) / -2);
+  pointer-events: none; opacity: 0; transition: opacity .5s; }
+#spotlight.show { opacity: 1; }
+.sp-card { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; --team: var(--accent); }
+.sp-card[data-side="blue"] { --team: var(--blue); }
+.sp-card[data-side="red"]  { --team: var(--red); }
+.sp-card.on { opacity: 1; }
+
+/* Art fades out on every edge so it melts into the background */
+.sp-art { position: absolute; inset: 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+.sp-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 18%, #000 52%, transparent 96%);
+          mask-image: linear-gradient(180deg, transparent, #000 18%, #000 52%, transparent 96%);
+  transform: scale(1.07); transition: transform 7s ease-out, filter .4s; }
+.sp-card.on .sp-art img { transform: scale(1); }                  /* slow push-out while it's on screen */
+/* faint team-colored wash from below */
+.sp-art::after { content: ''; position: absolute; inset: 0; background: radial-gradient(60% 70% at 50% 100%, var(--team), transparent 70%); opacity: .22; mix-blend-mode: screen; }
+
+.sp-card[data-state="hover"] .sp-art img { filter: saturate(.55) brightness(.8); }
+.sp-card[data-type="bans"][data-state="locked"] .sp-art img { filter: grayscale(1) brightness(.6); }
+.sp-card.just-locked .sp-art img { animation: sp-lock .7s ease-out; }
+@keyframes sp-lock { from { filter: brightness(1.9) saturate(1.2); } }
+
+.sp-text { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; }
+.sp-tag { font: 600 15px var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--team); text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
+.sp-state::before { content: '\00b7'; margin: 0 .6em; }
+.sp-card[data-state="hover"] .sp-state { color: var(--ink); animation: breathe 1.6s ease-in-out infinite; }
+.sp-name { font: 700 66px/1.02 var(--display); letter-spacing: .06em; text-transform: uppercase; margin-top: 2px;
+  text-shadow: 0 2px 22px rgba(0, 0, 0, .75); }
+.sp-card[data-type="bans"][data-state="locked"] .sp-name { text-decoration: line-through; text-decoration-color: var(--team); text-decoration-thickness: 3px; }
+.sp-title { font: 500 17px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); min-height: 20px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
+.sp-text::after { content: ''; display: block; width: 140px; height: 3px; margin: 10px auto 0; background: var(--team); box-shadow: 0 0 14px var(--team); }
 
 /* ═════════════════ Fearless history: game number + crossed-out icons ═════════════════ */
 #fearless { position: absolute; bottom: calc(1080px - var(--picks-top) + var(--fl-gap)); left: 50%; transform: translateX(-50%);

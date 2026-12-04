@@ -84,13 +84,23 @@
     if (idToken && Date.now() < exp) return idToken;
     const rt = ss.get('draftBroadcasterRefresh');
     if (!rt) throw new Error('NEED_LOGIN');
-    const j = await post(`https://securetoken.googleapis.com/v1/token?key=${KEY}`, `grant_type=refresh_token&refresh_token=${encodeURIComponent(rt)}`, true);
+    let j;
+    try { j = await post(`https://securetoken.googleapis.com/v1/token?key=${KEY}`, `grant_type=refresh_token&refresh_token=${encodeURIComponent(rt)}`, true); }
+    catch (e) { signOut(); throw new Error('NEED_LOGIN'); }   // saved session expired or revoked
     idToken = j.id_token; exp = Date.now() + (j.expires_in - 120) * 1000; ss.set('draftBroadcasterRefresh', j.refresh_token);
     return idToken;
   }
+  function signOut() { idToken = null; exp = 0; ss.set('draftBroadcasterRefresh', null); }
+  const emailOf = t => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; } catch { return ''; } };
   async function put(path, data) {
-    const r = await fetch(`${DB}/channels/${CH}/${path}.json?auth=${await token()}`, { method: 'PUT', body: JSON.stringify(data) });
-    if (!r.ok) throw new Error(r.status === 401 ? 'Permission denied - is this user in admins?' : `Write failed (${r.status})`);
+    const tok = await token();
+    const r = await fetch(`${DB}/channels/${CH}/${path}.json?auth=${tok}`, { method: 'PUT', body: JSON.stringify(data) });
+    if (r.status === 401 || r.status === 403) {
+      // Signed in, but this account can't write. Forget it so the next sign-in starts fresh.
+      signOut();
+      const e = new Error('NOT_ADMIN'); e.email = emailOf(tok); throw e;
+    }
+    if (!r.ok) throw new Error(`Write failed (${r.status})`);
   }
 
   // --------- Reading the page ---------
@@ -146,6 +156,7 @@
       <b style="font:600 13px system-ui">\ud83d\udce1 Draft Broadcaster</b><span data-s style="font:12px system-ui;opacity:.7">off</span>
     </div>
     <div data-needlogin style="display:none;flex-direction:column;gap:6px">
+      <div data-why style="display:none;font:12px/1.35 system-ui;color:#ffb3ba;max-width:240px"></div>
       <button data-popup>Sign in (opens a small window)</button>
       <a data-inline href="#" style="font:12px system-ui;color:#9ab;text-align:center">Pop-up blocked? Sign in here instead</a>
     </div>
@@ -156,15 +167,30 @@
     </form>
     <div style="display:flex;gap:6px">
       <button data-b style="flex:1">\ud83d\udd34 Broadcast this draft</button><button data-d>Debug</button><button data-x title="Hide (click the bookmark to show again)">\u2715</button>
-    </div>`;
+    </div>
+    <a data-switch href="#" style="font:12px system-ui;color:#9ab;text-align:center">Switch account</a>`;
   ui.querySelectorAll('input,button').forEach(el => el.style.cssText = 'font:13px system-ui;padding:6px 8px;border-radius:6px;border:1px solid #555;background:#222;color:#fff;cursor:pointer');
   document.body.appendChild(ui);
   const $ = s => ui.querySelector(s);
   const status = $('[data-s]'), btn = $('[data-b]'), form = $('[data-login]');
   const setStatus = (s, c) => { status.textContent = s; status.style.color = c || ''; };
 
-  let broadcasting = false, debug = false, last = '', pending = null, lastSent = 0;
-  const needLogin = $('[data-needlogin]');
+  let broadcasting = false, debug = false, last = '', pending = null, lastSent = 0, fresh = false;
+  const needLogin = $('[data-needlogin]'), why = $('[data-why]');
+  // Show the sign-in choices. fresh = don't silently reuse the control panel's saved account.
+  function askLogin(msg, isFresh) {
+    if (isFresh) fresh = true;
+    broadcasting = false; btn.textContent = '\ud83d\udd34 Broadcast this draft';
+    why.textContent = msg || ''; why.style.display = msg ? 'block' : 'none';
+    form.style.display = 'none'; needLogin.style.display = 'flex';
+  }
+  function handleError(e, again) {
+    if (e.message === 'NOT_ADMIN') {
+      askLogin(`${e.email || 'This account'} isn't allowed to broadcast. Sign in with an admin account.`, true);
+      setStatus('not an admin', '#ff5a6a');
+    } else if (e.message === 'NEED_LOGIN') { askLogin('', false); setStatus(again ? 'sign in again' : 'sign in', again ? '#ff5a6a' : ''); }
+    else setStatus(e.message, '#ff5a6a');
+  }
 
   // drafter.lol has keyboard shortcuts on its page; keep key presses inside our panel.
   for (const t of ['keydown', 'keyup', 'keypress', 'beforeinput', 'input', 'paste', 'copy', 'cut'])
@@ -173,14 +199,14 @@
   // Sign in through a pop-up on the overlay's own site (drafter.lol can't intercept typing there).
   const LOGIN_ORIGIN = new URL(BASE).origin;
   $('[data-popup]').onclick = () => {
-    const w = window.open(`${BASE}broadcaster/login.html?origin=${encodeURIComponent(location.origin)}`, 'draftBroadcasterLogin', 'width=420,height=460');
+    const w = window.open(`${BASE}broadcaster/login.html?origin=${encodeURIComponent(location.origin)}${fresh ? '&fresh=1' : ''}`, 'draftBroadcasterLogin', 'width=420,height=460');
     if (!w) { setStatus('pop-up blocked', '#ff5a6a'); return; }
     setStatus('waiting for sign-in...');
   };
   $('[data-inline]').onclick = e => { e.preventDefault(); needLogin.style.display = 'none'; form.style.display = 'flex'; $('[data-email]').focus(); };
   window.addEventListener('message', e => {
     if (e.origin !== LOGIN_ORIGIN || e.data?.type !== 'draft-broadcaster-login' || !e.data.refreshToken) return;
-    ss.set('draftBroadcasterRefresh', e.data.refreshToken); idToken = null;
+    ss.set('draftBroadcasterRefresh', e.data.refreshToken); idToken = null; fresh = false;
     needLogin.style.display = 'none';
     start();
   });
@@ -190,19 +216,17 @@
       await put('source', { url: location.href, startedAt: Date.now() });
       broadcasting = true; last = ''; btn.textContent = '\u23f9 Stop broadcasting'; form.style.display = 'none'; needLogin.style.display = 'none';
       setStatus('live', '#3ccf7a'); tick();
-    } catch (e) {
-      if (e.message === 'NEED_LOGIN') { needLogin.style.display = 'flex'; setStatus('sign in'); }
-      else setStatus(e.message, '#ff5a6a');
-    }
+    } catch (e) { handleError(e, false); }
   }
   function stop() { broadcasting = false; btn.textContent = '\ud83d\udd34 Broadcast this draft'; setStatus('off'); }
   btn.onclick = () => (broadcasting ? stop() : start());
   form.onsubmit = async e => {
     e.preventDefault(); setStatus('signing in\u2026');
-    try { await signIn($('[data-email]').value, $('[data-pw]').value); $('[data-pw]').value = ''; start(); }
+    try { await signIn($('[data-email]').value, $('[data-pw]').value); $('[data-pw]').value = ''; fresh = false; start(); }
     catch (err) { setStatus(err.message.replace(/_/g, ' ').toLowerCase(), '#ff5a6a'); }
   };
   $('[data-d]').onclick = () => { debug = !debug; debug ? tick() : clearDebug(); };
+  $('[data-switch]').onclick = e => { e.preventDefault(); signOut(); askLogin('', true); setStatus('signed out'); };
   $('[data-x]').onclick = () => (ui.style.display = 'none');
 
   // --------- Change detection -> throttled writes ---------
@@ -221,8 +245,7 @@
     try { await put('draft', { ...d, updatedAt: Date.now() }); setStatus('live', '#3ccf7a'); }
     catch (e) {
       console.error('[broadcaster]', e); last = '';
-      if (e.message === 'NEED_LOGIN') { needLogin.style.display = 'flex'; setStatus('sign in again', '#ff5a6a'); }
-      else setStatus(e.message, '#ff5a6a');
+      handleError(e, true);
     }
   }
 

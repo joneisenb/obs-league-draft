@@ -33,6 +33,60 @@ for (const side of ['blue', 'red']) for (const type of ['bans', 'picks']) {
 // ───────────── Rendering ─────────────
 let prev = null, meta = {}, stepKey = null, timerMax = 30, lastFearless = '';
 
+// ───────────── Spotlight ─────────────
+// Shows the champion on the active slot while it's being hovered, then keeps the last locked-in
+// champion up until the next team starts hovering. Two cards crossfade so art never pops in.
+const spot = { el: $('spotlight'), cards: [...document.querySelectorAll('.sp-card')], cur: 0, key: '', target: null };
+
+function featured(draft, step) {
+  if (step.phase !== 'done') {
+    const s = draft[step.side][step.type][step.i];
+    if (s.champ) return { ...step, slot: s };
+  }
+  for (let n = step.n - 1; n >= 0; n--) {
+    const st = ORDER[n], s = draft[st.side][st.type][st.i];
+    if (s.champ) return { ...st, slot: s };
+  }
+  return null;
+}
+
+function renderSpotlight(draft, step) {
+  const f = featured(draft, step);
+  const c = f && resolve(f.slot.champ);
+  spot.el.classList.toggle('show', !!c);
+  if (!c) { spot.key = ''; return; }
+
+  const key = `${f.side}-${f.type}-${f.i}-${c.id}`;
+  if (key !== spot.key) {
+    spot.key = key;
+    const card = spot.target = spot.cards[spot.cur ^ 1];
+    card.dataset.side = f.side; card.dataset.type = f.type; card.dataset.state = '';
+    card.querySelector('.sp-name').textContent = c.name;
+    card.querySelector('.sp-title').textContent = c.title || '';
+    const im = card.querySelector('img');
+    im.style.visibility = '';
+    im.onerror = () => (im.style.visibility = 'hidden');      // unknown champ: text only
+    im.src = img.splash(c.id);
+    const reveal = () => {
+      if (spot.key !== key) return;                            // a newer champion arrived meanwhile
+      spot.cards[spot.cur].classList.remove('on');
+      card.classList.remove('on'); void card.offsetWidth; card.classList.add('on');
+      spot.cur ^= 1;
+    };
+    (im.decode ? im.decode() : Promise.resolve()).then(reveal, reveal);
+  }
+
+  const card = spot.target;
+  const team = f.side === 'blue' ? (meta.blueName || 'Blue') : (meta.redName || 'Red');
+  card.querySelector('.sp-who').textContent = `${team} \u00b7 ${f.type === 'bans' ? 'Ban' : 'Pick'} ${f.i + 1}`;
+  const state = f.slot.locked ? 'locked' : 'hover';
+  if (card.dataset.state === 'hover' && state === 'locked') {
+    card.classList.remove('just-locked'); void card.offsetWidth; card.classList.add('just-locked');
+  }
+  card.dataset.state = state;
+  card.querySelector('.sp-state').textContent = state === 'hover' ? 'Selecting' : (f.type === 'bans' ? 'Banned' : 'Locked in');
+}
+
 function renderSlot(el, slot, type, active) {
   const c = resolve(slot.champ);
   el.dataset.state = slot.locked ? (c ? 'locked' : 'nochamp') : (c ? 'hover' : 'empty');
@@ -76,6 +130,7 @@ function render(draft) {
   fill.style.transform = `scaleX(${t == null ? (step.phase === 'done' ? 1 : 0) : Math.min(t / timerMax, 1)})`;
 
   renderFearless(draft.fearless);
+  renderSpotlight(draft, step);
   if (DEBUG) { $('debug').hidden = false; $('debug').textContent = JSON.stringify({ step, meta, draft }, null, 1); }
 }
 

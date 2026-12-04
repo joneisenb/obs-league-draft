@@ -2,7 +2,7 @@
 // Accepts whatever the scraper finds: "Kai'Sa", "Kaisa", "kaisa", "MonkeyKing", "Wukong", "145"...
 
 let version = '14.23.1';
-let champs = [];                 // [{ id: 'Kaisa', name: "Kai'Sa", key: '145' }]
+let champs = [];                 // [{ id: 'Kaisa', name: "Kai'Sa", key: '145', title: 'Daughter of the Void' }]
 const index = new Map();         // normalized string → champ
 const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -11,7 +11,7 @@ export async function loadChampions() {
     const versions = await (await fetch('https://ddragon.leagueoflegends.com/api/versions.json')).json();
     version = versions[0];
     const data = (await (await fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/champion.json`)).json()).data;
-    champs = Object.values(data).map(c => ({ id: c.id, name: c.name, key: c.key }));
+    champs = Object.values(data).map(c => ({ id: c.id, name: c.name, key: c.key, title: c.title }));
     for (const c of champs) { index.set(norm(c.id), c); index.set(norm(c.name), c); index.set(c.key, c); }
   } catch (e) {
     console.warn('[ddragon] could not load champion list – showing raw names', e);

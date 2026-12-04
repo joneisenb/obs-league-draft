@@ -50,7 +50,10 @@
     }
 
     // Already signed in on the control panel in this browser → no typing needed.
-    const saved = store.get('draft-refresh');
+    // ?fresh=1 (account switch, or the saved one isn't an admin) always asks for a login.
+    const fresh = new URLSearchParams(location.search).has('fresh');
+    const saved = fresh ? null : store.get('draft-refresh');
+    if (fresh) $('msg').textContent = 'Sign in with an account that is allowed to broadcast.';
     if (saved) auth.restore(saved).then(done).catch(() => ($('form').hidden = false));
     else $('form').hidden = false;
 
