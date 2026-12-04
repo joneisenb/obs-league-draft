@@ -162,7 +162,7 @@ Also turn off **Authentication → Settings → User actions → Enable create (
 
 ## 7. Designing
 
-The overlay is a full 1920×1080 scene in a clean, League-inspired style: slate background, thin framed panels with green accents, header with team names, score, phase and timer, ten pick cards, both ban rows, and the Fearless rows.
+The overlay is a full 1920×1080 scene in a clean, League-inspired style: near-black background, thin framed panels with green accents, header with team names, score, phase and timer, ten pick cards, both ban rows, and the Fearless rows.
 
 - Start with the tokens at the top of `overlay/overlay.css`: theme colors (`--accent` is the green; set it to `#c8aa6e` for League gold), team colors, fonts (Cinzel for titles, Barlow Semi Condensed for everything else), and every position and size. Then restyle freely. Everything is plain HTML/CSS.
 - Slot states you can style: `[data-state="empty|hover|locked|nochamp"]`, `.active` (the slot whose turn it is), `.just-locked` (lock-in flash), and `#stage.complete` (draft finished).
