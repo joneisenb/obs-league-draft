@@ -30,7 +30,7 @@ cd lol-draft-overlay
 python3 -m http.server 8080
 ```
 
-Open `http://localhost:8080/overlay/?demo` (or `?demo=fast`). The demo also fills in three earlier games so you can see the Fearless panel.
+Open `http://localhost:8080/overlay/?demo` (or `?demo=fast`). The demo also fills in three earlier games so you can see the Fearless rows.
 
 > It has to be served over http; opening `index.html` directly from disk won't load the modules.
 
@@ -160,12 +160,12 @@ Also turn off **Authentication → Settings → User actions → Enable create (
 
 ## 7. Designing
 
-The overlay is a full 1920×1080 scene: dark green background with a moving grid and scan line, header with team names, score, phase and timer, ten pick cards, both ban rows, and the Fearless panel.
+The overlay is a full 1920×1080 scene: dark background with green accents, a faint moving grid and scan line, header with team names, score, phase and timer, ten pick cards, both ban rows, and the Fearless rows.
 
 - Start with the tokens at the top of `overlay/overlay.css`: theme colors (`--accent` is the neon green), team colors, fonts (Chakra Petch + JetBrains Mono), and every position and size. Then restyle freely. Everything is plain HTML/CSS.
 - Slot states you can style: `[data-state="empty|hover|locked|nochamp"]`, `.active` (the slot whose turn it is), `.just-locked` (lock-in flash + glitch), and `#stage.complete` (draft finished).
 - Pick cards use Data Dragon **loading-screen art** (tall, 308×560). Bans and Fearless use square icons. Change this in `renderSlot()` in `overlay.js` (`img.splash` gives the wide splash art).
-- **Fearless panel:** shows each earlier game's picks, read from drafter.lol's Fearless history. It hides itself in game 1 or when the series isn't Fearless. It keeps showing the live history even when you switch to the manual draft.
+- **Fearless rows:** one row per earlier game (`G1`, `G2`, …) with that game's picks crossed out, read from drafter.lol's Fearless history. Nothing shows in game 1 or when the series isn't Fearless. The history keeps showing even when you switch to the manual draft.
 - URL options: `?demo` (fake draft), `?debug` (show the live JSON), `?transparent` (no background), `?ch=name` (separate channel; the control panel's bookmark carries it along automatically).
 
 ## Data format

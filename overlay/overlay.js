@@ -51,17 +51,13 @@ function renderFearless(f) {
   lastFearless = key;
   const games = Math.max(f.blue.length, f.red.length);
   $('fearless').hidden = games === 0;
-  const icon = (champ, side) => {
+  const icon = champ => {
     const c = resolve(champ);
-    return `<div class="fl-icon ${side}${c ? '' : ' empty'}">${c ? `<img src="${img.icon(c.id)}" alt="${c.name}" title="${c.name}">` : ''}</div>`;
+    return `<div class="fl-icon${c ? '' : ' empty'}">${c ? `<img src="${img.icon(c.id)}" alt="${c.name}" title="${c.name}">` : ''}</div>`;
   };
-  $('fearless-rows').innerHTML = Array.from({ length: games }, (_, g) => `
-    <div class="fl-row">
-      <div class="g">G${g + 1}<small>GAME</small></div>
-      <div class="icons">${(f.blue[g] || []).map(c => icon(c, 'blue')).join('') || icon(null, 'blue').repeat(5)}</div>
-      <div class="sep"></div>
-      <div class="icons">${(f.red[g] || []).map(c => icon(c, 'red')).join('') || icon(null, 'red').repeat(5)}</div>
-    </div>`).join('');
+  const five = list => Array.from({ length: 5 }, (_, i) => icon(list?.[i])).join('');
+  $('fearless').innerHTML = Array.from({ length: games }, (_, g) =>
+    `<div class="fl-row"><div class="g">G${g + 1}</div>${five(f.blue[g])}<div class="sep"></div>${five(f.red[g])}</div>`).join('');
 }
 
 function render(draft) {
