@@ -147,7 +147,7 @@ function render(draft) {
   // Timer + bar in the active team's color
   if (`${step.n}` !== stepKey) { stepKey = `${step.n}`; timerMax = Math.max(draft.timer || 30, 1); }
   const t = step.phase === 'done' ? null : draft.timer;
-  $('timer').textContent = t == null ? (step.phase === 'done' ? '✓' : '–') : t;
+  $('timer').textContent = t == null ? (step.phase === 'done' ? '' : '–') : t;
   $('timer').classList.toggle('urgent', t != null && t <= 10);
   const fill = $('timerfill');
   fill.className = step.side || '';

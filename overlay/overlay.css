@@ -98,6 +98,9 @@ body.transparent .bg { display: none; }
 .phase { font: 600 16px var(--display); letter-spacing: .14em; color: var(--accent); text-transform: uppercase; }
 .timer { font: 700 52px/1.05 var(--sans); font-variant-numeric: tabular-nums; }
 .timer.urgent { color: var(--warn); }
+/* Draft finished: no timer or bar, just the phase title and game label, centered */
+#stage.complete .timer, #stage.complete .timerbar { display: none; }
+#stage.complete .phase { font-size: 22px; letter-spacing: .16em; }
 .timerbar { width: 240px; height: 3px; margin-top: 2px; background: rgba(255, 255, 255, .08); overflow: hidden; }
 .timerbar i { display: block; height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: var(--accent);
   transition: transform .9s linear, background-color .3s; }
