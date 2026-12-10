@@ -61,6 +61,26 @@
       <div class="row">
         <label class="toggle"><input type="checkbox" data-meta-bool="visible" checked> Overlay visible</label>
       </div>
+      <div class="row">
+        <input data-meta="bgImage" placeholder="Background image link (optional, e.g. a Runeterra picture)">
+      </div>
+      <p class="hint">Shown faintly during the draft and brighter once it's done. Leave empty to use <code>overlay/background.jpg</code> from the repo, if you've added one.</p>
+    </section>
+
+    <section class="card">
+      <h2>Countdown</h2>
+      <div class="row">
+        <input id="cd-min" type="number" min="0" step="0.5" value="5" class="short" aria-label="Minutes"> min
+        <button id="cd-start">▶ Start</button>
+        <button id="cd-sub">−1 min</button>
+        <button id="cd-add">+1 min</button>
+        <button id="cd-stop">■ Stop</button>
+        <span id="cd-left" class="pill">off</span>
+      </div>
+      <div class="row">
+        <input data-meta="countdownLabel" placeholder="Label (default: Game starts in)">
+      </div>
+      <p class="hint">Shows a big countdown in the middle of the overlay, in place of the champion spotlight. It stays at 0:00 until you press Stop.</p>
     </section>
 
     <section class="card">

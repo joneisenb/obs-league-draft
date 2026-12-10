@@ -120,6 +120,23 @@ function migrate(m) {
   patchMeta({ teams: { a: { name: s.blue.name, logo: s.blue.logo, score: s.blue.score }, b: { name: s.red.name, logo: s.red.logo, score: s.red.score } }, blueTeam: 'a' });
 }
 
+// ───────────── Countdown ─────────────
+const cdEnds = () => Number(tree.meta?.countdownEndsAt) || 0;
+$('cd-start').onclick = () => {
+  const min = Number($('cd-min').value);
+  if (!(min > 0)) return $('cd-min').focus();
+  patchMeta({ countdownEndsAt: Date.now() + min * 60000 });
+};
+const nudge = ms => { const e = cdEnds(); if (e) patchMeta({ countdownEndsAt: Math.max(Date.now(), e) + ms }); };
+$('cd-add').onclick = () => nudge(60000);
+$('cd-sub').onclick = () => { const e = cdEnds(); if (e) patchMeta({ countdownEndsAt: Math.max(Date.now(), e - 60000) }); };
+$('cd-stop').onclick = () => patchMeta({ countdownEndsAt: null });
+setInterval(() => {
+  const e = cdEnds(), left = Math.max(0, e - Date.now()), s = Math.ceil(left / 1000);
+  $('cd-left').textContent = e ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} left` : 'off';
+  $('cd-left').classList.toggle('ok', !!e);
+}, 250);
+
 // ───────────── Manual draft editor ─────────────
 const grid = $('manual-grid');
 for (const side of ['blue', 'red']) {

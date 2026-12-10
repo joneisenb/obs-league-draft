@@ -50,6 +50,10 @@ body.transparent .bg { display: none; }
 /* ═════════════════ Background ═════════════════ */
 .bg, .bg > div { position: absolute; inset: 0; pointer-events: none; }
 .bg { background: radial-gradient(ellipse 90% 80% at 50% 38%, var(--bg-1), var(--bg-0) 75%); }
+.bg-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  opacity: .22; filter: saturate(.85) brightness(.85); transition: opacity 1.2s; }   /* faint during the draft */
+.bg-art.missing, .bg-art:not([src]) { display: none; }
+#stage.complete .bg-art, #stage.counting .bg-art { opacity: .55; }                    /* brighter after the draft */
 .bg-glow { background: radial-gradient(900px 260px at 50% 0%, rgba(70, 211, 154, 0.07), transparent 70%); }
 .bg-vignette { background: radial-gradient(ellipse 80% 75% at 50% 50%, transparent 60%, rgba(0, 0, 0, 0.35)); }
 
@@ -224,6 +228,18 @@ body.transparent .bg { display: none; }
 .sp-title { font: 500 17px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); min-height: 20px;
   text-shadow: 0 1px 6px rgba(0, 0, 0, .8); }
 .sp-text::after { content: ''; display: block; width: 140px; height: 3px; margin: 10px auto 0; background: var(--team); box-shadow: 0 0 14px var(--team); }
+
+/* ═════════════════ Countdown: replaces the spotlight while it runs ═════════════════ */
+#countdown { position: absolute; top: var(--sp-top); left: 50%; width: var(--sp-w); height: var(--sp-h); margin-left: calc(var(--sp-w) / -2);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+#countdown[hidden] { display: none; }
+#stage.counting #spotlight { opacity: 0; }
+.cd-label { font: 600 20px var(--display); letter-spacing: .22em; text-transform: uppercase; color: var(--accent);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, .9); }
+.cd-time { font: 700 150px/1 var(--sans); font-variant-numeric: tabular-nums; letter-spacing: .02em; margin-top: 6px;
+  text-shadow: 0 4px 30px rgba(0, 0, 0, .85); }
+.cd-line { width: 180px; height: 3px; margin-top: 18px; background: var(--accent); box-shadow: 0 0 16px var(--accent); }
+#countdown.zero .cd-time { animation: breathe 1.6s ease-in-out infinite; }
 
 /* ═════════════════ Fearless history: game number + crossed-out icons ═════════════════ */
 #fearless { position: absolute; bottom: calc(1080px - var(--picks-top) + var(--fl-gap)); left: 50%; transform: translateX(-50%);

@@ -142,6 +142,7 @@ function render(draft) {
     draft[side][type].forEach((s, i) => renderSlot(slots[side][type][i], s, type, step.side === side && step.type === type && step.i === i));
   }
   $('phase').textContent = PHASE_LABEL[step.phase];
+  $('stage').classList.toggle('complete', step.phase === 'done');
 
   // Timer + bar in the active team's color
   if (`${step.n}` !== stepKey) { stepKey = `${step.n}`; timerMax = Math.max(draft.timer || 30, 1); }
@@ -173,7 +174,34 @@ function renderMeta(m) {
   }
   $('game-label').textContent = meta.gameLabel || '';
   $('stage').classList.toggle('hidden', meta.visible === false);
+
+  // Background picture: control panel URL, else overlay/background.jpg if you've added one to the repo.
+  const bg = $('bg-art'), bgSrc = meta.bgImage || 'background.jpg';
+  if (bg.dataset.src !== bgSrc) {
+    bg.dataset.src = bgSrc; bg.classList.remove('missing');
+    bg.onerror = () => bg.classList.add('missing');
+    bg.src = bgSrc;
+  }
+  renderCountdown();
 }
+
+// ───────────── Countdown (meta.countdownEndsAt = ms timestamp, set from the control panel) ─────────────
+function fmtClock(ms) {
+  const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, sec = s % 60;
+  return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+}
+function renderCountdown() {
+  const ends = Number(meta.countdownEndsAt) || 0;
+  $('countdown').hidden = !ends;
+  $('stage').classList.toggle('counting', !!ends);
+  if (!ends) return;
+  const left = Math.max(0, ends - Date.now());
+  $('cd-label').textContent = meta.countdownLabel || 'Game starts in';
+  const t = fmtClock(left);
+  if ($('cd-time').textContent !== t) $('cd-time').textContent = t;
+  $('countdown').classList.toggle('zero', left === 0);
+}
+setInterval(renderCountdown, 250);
 const setImg = (el, src) => src ? el.setAttribute('src', src) : el.removeAttribute('src');
 
 function update(rawDraft) {
@@ -204,6 +232,7 @@ else {
 
 // ───────────── Demo: fake draft so you can design without a live room ─────────────
 function runDemo() {
+  if (params.get('demo') === 'countdown') return renderMeta({ gameLabel: 'Game 4 · Bo5', countdownEndsAt: Date.now() + 272000 });
   renderMeta({ gameLabel: 'Game 4 · Bo5 · Fearless', blueTeam: 'a', teams: {
     a: { name: 'Blue Univ', score: 2, players: ['Summit', 'Canopy', 'Meridian', 'Volley', 'Anchor'] },
     b: { name: 'Red State', score: 1, players: ['Granite', 'Thicket', 'Prism', 'Flare', 'Harbor'] } } });

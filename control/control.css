@@ -14,6 +14,7 @@ button { cursor: pointer; background: #222a3a; } button:hover { background: #2c3
 input[type=range] { padding: 0; vertical-align: middle; }
 .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 8px; }
 .row > input { flex: 1; min-width: 200px; }
+.row > input.short { flex: none; min-width: 0; width: 80px; }
 .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 @media (max-width: 640px) { .teams { grid-template-columns: 1fr; } }
 fieldset { border: 1px solid var(--edge); border-radius: 8px; display: grid; gap: 8px; }

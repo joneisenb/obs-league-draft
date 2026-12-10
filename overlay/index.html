@@ -13,6 +13,7 @@
   <div id="stage" class="hidden">
     <!-- Background layers -->
     <div class="bg">
+      <img class="bg-art" id="bg-art" alt="">
       <div class="bg-glow"></div>
       <div class="bg-vignette"></div>
     </div>
@@ -52,6 +53,13 @@
     <section id="spotlight">
       <div class="sp-card"><div class="sp-art"><img alt=""></div><div class="sp-text"><div class="sp-tag"><span class="sp-who"></span><span class="sp-state"></span></div><div class="sp-name"></div><div class="sp-title"></div></div></div>
       <div class="sp-card"><div class="sp-art"><img alt=""></div><div class="sp-text"><div class="sp-tag"><span class="sp-who"></span><span class="sp-state"></span></div><div class="sp-name"></div><div class="sp-title"></div></div></div>
+    </section>
+
+    <!-- Countdown to game start (started from the control panel; replaces the spotlight while running) -->
+    <section id="countdown" hidden>
+      <div class="cd-label" id="cd-label"></div>
+      <div class="cd-time" id="cd-time">0:00</div>
+      <div class="cd-line"></div>
     </section>
 
     <!-- Picks -->
